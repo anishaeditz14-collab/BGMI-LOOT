@@ -1,0 +1,6 @@
+{
+  "name": "BGMI Pro",
+  "description": "BGMI Pro esports tournament management platform with Solo/Duo/Squad modes, configurable BGMI maps, verified leaderboards, compliance-gated wallet & UPI sandbox, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
