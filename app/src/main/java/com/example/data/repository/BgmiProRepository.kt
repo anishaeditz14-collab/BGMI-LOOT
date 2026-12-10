@@ -40,6 +40,7 @@ class BgmiProRepository(private val db: BgmiProDatabase) {
     fun observeLeaderboard(tournamentId: String): Flow<List<LeaderboardEntryEntity>> = matchResultDao.observeLeaderboard(tournamentId)
 
     fun observeUserTeams(userId: String): Flow<List<TeamEntity>> = teamDao.observeUserTeams(userId)
+    fun observeAllTeams(): Flow<List<TeamEntity>> = teamDao.observeAllTeams()
     fun observeAllTeamMembers(): Flow<List<TeamMemberEntity>> = teamDao.observeAllTeamMembers()
 
     fun observeWallet(userId: String): Flow<WalletAccountEntity?> = walletDao.observeWallet(userId)
@@ -905,9 +906,13 @@ class BgmiProRepository(private val db: BgmiProDatabase) {
             db.withTransaction {
                 val now = System.currentTimeMillis()
                 val config = governanceDao.getPlatformConfig() ?: PlatformConfigEntity()
-                val enforcedEntryFee = if (config.realMoneyEnabled) entryFee else 0L
+                val enforcedEntryFee = if (config.realMoneyEnabled || config.nonCashTestMode) {
+                    entryFee.coerceAtLeast(0L)
+                } else {
+                    0L
+                }
                 val id = "tour_${UUID.randomUUID().toString().take(8)}"
-                val totalPool = firstPrize + secondPrize + thirdPrize + (killReward * 10L)
+                val totalPool = (firstPrize + secondPrize + thirdPrize).coerceAtLeast(firstPrize)
 
                 tournamentDao.insertTournament(
                     TournamentEntity(
@@ -925,9 +930,9 @@ class BgmiProRepository(private val db: BgmiProDatabase) {
                         thirdPrizeCredits = thirdPrize,
                         killRewardCredits = killReward,
                         otherRewardLabel = "MVP Bonus",
-                        otherRewardCredits = 100L,
+                        otherRewardCredits = if (enforcedEntryFee == 50L) 25L else 100L,
                         killPointsPerKill = killPointsPerKill,
-                        placementPointsSpec = "1:15,2:12,3:10,4:8,5:6,6:4,7:2,8:1",
+                        placementPointsSpec = if (matchType == "TDM") "1:20,2:10" else "1:15,2:12,3:10,4:8,5:6,6:4,7:2,8:1",
                         rulesSummary = rulesSummary.ifBlank { map.officialRulesSummary },
                         registrationDeadlineMs = now + 6 * 3_600_000L,
                         matchDateTimeMs = now + 7 * 3_600_000L,
@@ -957,7 +962,7 @@ class BgmiProRepository(private val db: BgmiProDatabase) {
                         action = "TOURNAMENT_CREATED",
                         targetType = "TOURNAMENT",
                         targetId = id,
-                        details = "Created $matchType on ${map.name} ($name)",
+                        details = "Created $matchType on ${map.name} ($name, entry=$enforcedEntryFee, 1st=$firstPrize)",
                         createdAt = now
                     )
                 )
@@ -967,7 +972,7 @@ class BgmiProRepository(private val db: BgmiProDatabase) {
                         userId = "ALL",
                         type = "ANNOUNCEMENT",
                         title = "New Tournament: ${name.trim()}",
-                        message = "$matchType on ${map.name} (${if (enforcedEntryFee == 0L) "Free Entry" else "$enforcedEntryFee Credits"}) is open for registration!",
+                        message = "$matchType on ${map.name} (${if (enforcedEntryFee == 0L) "Free Entry" else "$enforcedEntryFee Test CR → $firstPrize CR Win"}) is open for registration!",
                         isRead = false,
                         createdAt = now
                     )

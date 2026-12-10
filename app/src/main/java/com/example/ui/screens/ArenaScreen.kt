@@ -238,7 +238,7 @@ fun ArenaScreen(
                     }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val modes = listOf("ALL" to "All Modes", "SOLO" to "Solo", "DUO" to "Duo", "SQUAD" to "Squad")
+                    val modes = listOf("ALL" to "All Modes", "SOLO" to "Solo", "DUO" to "Duo", "SQUAD" to "Squad", "TDM" to "TDM")
                     items(modes) { (key, label) ->
                         FilterChip(
                             selected = state.selectedModeFilter == key,
@@ -404,12 +404,16 @@ private fun TournamentCard(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = if (tournament.isFreeEntry) "FREE ENTRY" else "${tournament.entryFeeCredits} CR",
+                        text = if (tournament.isFreeEntry) "FREE ENTRY" else "JOIN ${tournament.entryFeeCredits} CR",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (tournament.isFreeEntry) EmeraldLive else AmberGold
+                        color = if (tournament.isFreeEntry) EmeraldLive else NeonCyan
                     )
                     Text(
-                        text = "Pool: ${tournament.prizePoolCredits} Credits",
+                        text = if (!tournament.isFreeEntry && tournament.firstPrizeCredits > tournament.entryFeeCredits) {
+                            "Profit/Win: ${tournament.firstPrizeCredits} CR"
+                        } else {
+                            "Pool: ${tournament.prizePoolCredits} Credits"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = AmberGold
                     )

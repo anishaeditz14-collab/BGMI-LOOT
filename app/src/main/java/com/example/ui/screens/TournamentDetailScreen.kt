@@ -116,6 +116,11 @@ fun TournamentDetailScreen(
                     Spacer(Modifier.height(10.dp))
                     Text("MATCH SCHEDULE & SCORING", style = MaterialTheme.typography.labelSmall, color = NeonCyan)
                     Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (tournament.isFreeEntry) "Entry Fee: FREE ENTRY" else "Join Fee: ${tournament.entryFeeCredits} CR → 1st Win: ${tournament.firstPrizeCredits} CR",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (tournament.isFreeEntry) EmeraldLive else AmberGold
+                    )
                     Text("Match Time: ${formatTimestamp(tournament.matchDateTimeMs)}", style = MaterialTheme.typography.bodyMedium, color = IceWhite)
                     Text("Reg Deadline: ${formatTimestamp(tournament.registrationDeadlineMs)}", style = MaterialTheme.typography.bodySmall, color = SlateText)
                     Text("Scoring: ${tournament.killPointsPerKill} pt/kill • Placement ${tournament.placementPointsSpec}", style = MaterialTheme.typography.bodySmall, color = NeonPurpleBright)

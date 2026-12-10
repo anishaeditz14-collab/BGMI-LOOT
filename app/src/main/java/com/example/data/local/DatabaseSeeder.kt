@@ -10,7 +10,10 @@ object DatabaseSeeder {
 
     suspend fun seedIfEmpty(db: BgmiProDatabase) {
         val existingMaps = db.mapDao().observeAllMaps().first()
-        if (existingMaps.isNotEmpty()) return
+        if (existingMaps.isNotEmpty()) {
+            ensureTdmAndStarterTiers(db)
+            return
+        }
 
         val now = System.currentTimeMillis()
         val hour = 3_600_000L
@@ -97,6 +100,61 @@ object DatabaseSeeder {
                     perspective = "TPP / FPP",
                     maxPlayers = 100,
                     officialRulesSummary = "8x8 km modern tactical metropolis & bamboo valleys. Configured for 2026 seasonal rotation.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_warehouse",
+                    name = "Warehouse (TDM)",
+                    codeName = "TDM-WH",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 4v4 / FPP",
+                    maxPlayers = 8,
+                    officialRulesSummary = "4v4 Team Deathmatch Warehouse • First squad to 40 kills wins • M416, AKM & UMP allowed.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_hangar",
+                    name = "Hangar (TDM)",
+                    codeName = "TDM-HG",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 4v4",
+                    maxPlayers = 8,
+                    officialRulesSummary = "Close-quarters Hangar TDM 4v4 • Level 3 vest & slide restricted • 10-minute rapid clash.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_santorini",
+                    name = "Santorini (TDM)",
+                    codeName = "TDM-SN",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 8v8 / 4v4",
+                    maxPlayers = 16,
+                    officialRulesSummary = "Santorini Arena TDM • Multi-lane rush • Team target eliminations decide victory.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_ruins",
+                    name = "Ruins (TDM)",
+                    codeName = "TDM-RN",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 4v4",
+                    maxPlayers = 8,
+                    officialRulesSummary = "Ancient Ruins TDM Arena • Vertical sightlines and fast tactical respawns.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_all_maps",
+                    name = "All Maps (Rotation)",
+                    codeName = "ALL-MAPS",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "Classic + TDM",
+                    maxPlayers = 100,
+                    officialRulesSummary = "All Maps Rotation combining Erangel, Miramar, Sanhok, Vikendi, Livik, Rondo & TDM Arenas.",
                     isAvailable = true,
                     updatedAt = now
                 )
@@ -250,6 +308,42 @@ object DatabaseSeeder {
                     joinedAt = now - 2 * hour
                 )
             )
+            val novaTeamId = "team_nova_02"
+            db.teamDao().insertTeam(
+                TeamEntity(
+                    id = novaTeamId,
+                    name = "Nova Strikers",
+                    tag = "NOVA",
+                    captainUserId = "user_player_02",
+                    mode = "TDM",
+                    inviteCode = "NOVA-8821",
+                    createdAt = now - 8 * 24 * hour
+                )
+            )
+            db.teamDao().insertTeamMember(
+                TeamMemberEntity(
+                    id = "tm_04",
+                    teamId = novaTeamId,
+                    userId = "user_player_02",
+                    bgmiIgn = "NOVA_IGL",
+                    bgmiPlayerId = "5390184721",
+                    role = "CAPTAIN",
+                    inviteStatus = "ACCEPTED",
+                    joinedAt = now - 8 * 24 * hour
+                )
+            )
+            db.teamDao().insertTeamMember(
+                TeamMemberEntity(
+                    id = "tm_05",
+                    teamId = novaTeamId,
+                    userId = "user_player_04",
+                    bgmiIgn = "VALKYRIE_Z",
+                    bgmiPlayerId = "5520918473",
+                    role = "MEMBER",
+                    inviteStatus = "ACCEPTED",
+                    joinedAt = now - 7 * 24 * hour
+                )
+            )
 
             // 5. Tournaments (Upcoming, Live, Completed — Free Entry Test Mode by Default)
             val tournaments = listOf(
@@ -352,6 +446,56 @@ object DatabaseSeeder {
                     status = "COMPLETED",
                     isFreeEntry = true,
                     createdAt = now - 72 * hour
+                ),
+                TournamentEntity(
+                    id = "tour_tdm_50_150",
+                    name = "TDM 4v4 Starter (50 → 150)",
+                    matchType = "TDM",
+                    mapId = "map_tdm_warehouse",
+                    mapName = "Warehouse (TDM)",
+                    entryFeeCredits = 50L,
+                    maxSlots = 16,
+                    filledSlots = 6,
+                    prizePoolCredits = 150L,
+                    firstPrizeCredits = 150L,
+                    secondPrizeCredits = 0L,
+                    thirdPrizeCredits = 0L,
+                    killRewardCredits = 5L,
+                    otherRewardLabel = "TDM MVP",
+                    otherRewardCredits = 25L,
+                    killPointsPerKill = 1,
+                    placementPointsSpec = "1:20,2:10",
+                    rulesSummary = "Join Fee 50 CR → Profit/Win 150 CR (Non-Cash Test Tier until clearance) • 4v4 Warehouse TDM • First to 40 kills wins.",
+                    registrationDeadlineMs = now + 2 * hour,
+                    matchDateTimeMs = now + 3 * hour,
+                    status = "UPCOMING",
+                    isFreeEntry = false,
+                    createdAt = now - 6 * hour
+                ),
+                TournamentEntity(
+                    id = "tour_allmaps_tdm_50_150",
+                    name = "All Maps TDM Rush (50 → 150)",
+                    matchType = "TDM",
+                    mapId = "map_all_maps",
+                    mapName = "All Maps (Rotation)",
+                    entryFeeCredits = 50L,
+                    maxSlots = 20,
+                    filledSlots = 8,
+                    prizePoolCredits = 150L,
+                    firstPrizeCredits = 150L,
+                    secondPrizeCredits = 0L,
+                    thirdPrizeCredits = 0L,
+                    killRewardCredits = 5L,
+                    otherRewardLabel = "Top Fragger",
+                    otherRewardCredits = 25L,
+                    killPointsPerKill = 1,
+                    placementPointsSpec = "1:20,2:10",
+                    rulesSummary = "All Maps + TDM Rotation • Join 50 CR → Win 150 CR (3x Starter Tier) • Screenshot proof verified by Admin.",
+                    registrationDeadlineMs = now + 5 * hour,
+                    matchDateTimeMs = now + 6 * hour,
+                    status = "UPCOMING",
+                    isFreeEntry = false,
+                    createdAt = now - 4 * hour
                 )
             )
             db.tournamentDao().insertTournaments(tournaments)
@@ -401,6 +545,28 @@ object DatabaseSeeder {
                     isRoomPublished = true,
                     scheduledTimeMs = now - 24 * hour,
                     status = "COMPLETED"
+                ),
+                MatchEntity(
+                    id = "match_tdm_wh_01",
+                    tournamentId = "tour_tdm_50_150",
+                    matchNumber = 1,
+                    mapName = "Warehouse (TDM)",
+                    roomId = "",
+                    roomPassword = "",
+                    isRoomPublished = false,
+                    scheduledTimeMs = now + 3 * hour,
+                    status = "SCHEDULED"
+                ),
+                MatchEntity(
+                    id = "match_allmaps_01",
+                    tournamentId = "tour_allmaps_tdm_50_150",
+                    matchNumber = 1,
+                    mapName = "All Maps (Rotation)",
+                    roomId = "",
+                    roomPassword = "",
+                    isRoomPublished = false,
+                    scheduledTimeMs = now + 6 * hour,
+                    status = "SCHEDULED"
                 )
             )
             db.matchAndResultDao().insertMatches(matches)
@@ -696,6 +862,198 @@ object DatabaseSeeder {
                     createdAt = now - 6 * hour
                 )
             )
+        }
+    }
+
+    private suspend fun ensureTdmAndStarterTiers(db: BgmiProDatabase) {
+        val now = System.currentTimeMillis()
+        val hour = 3_600_000L
+        db.withTransaction {
+            val missingMaps = listOf(
+                GameMapEntity(
+                    id = "map_tdm_warehouse",
+                    name = "Warehouse (TDM)",
+                    codeName = "TDM-WH",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 4v4 / FPP",
+                    maxPlayers = 8,
+                    officialRulesSummary = "4v4 Team Deathmatch Warehouse • First squad to 40 kills wins • M416, AKM & UMP allowed.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_hangar",
+                    name = "Hangar (TDM)",
+                    codeName = "TDM-HG",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 4v4",
+                    maxPlayers = 8,
+                    officialRulesSummary = "Close-quarters Hangar TDM 4v4 • Level 3 vest & slide restricted • 10-minute rapid clash.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_santorini",
+                    name = "Santorini (TDM)",
+                    codeName = "TDM-SN",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 8v8 / 4v4",
+                    maxPlayers = 16,
+                    officialRulesSummary = "Santorini Arena TDM • Multi-lane rush • Team target eliminations decide victory.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_tdm_ruins",
+                    name = "Ruins (TDM)",
+                    codeName = "TDM-RN",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "TDM 4v4",
+                    maxPlayers = 8,
+                    officialRulesSummary = "Ancient Ruins TDM Arena • Vertical sightlines and fast tactical respawns.",
+                    isAvailable = true,
+                    updatedAt = now
+                ),
+                GameMapEntity(
+                    id = "map_all_maps",
+                    name = "All Maps (Rotation)",
+                    codeName = "ALL-MAPS",
+                    gameVersion = "BGMI 3.5",
+                    perspective = "Classic + TDM",
+                    maxPlayers = 100,
+                    officialRulesSummary = "All Maps Rotation combining Erangel, Miramar, Sanhok, Vikendi, Livik, Rondo & TDM Arenas.",
+                    isAvailable = true,
+                    updatedAt = now
+                )
+            ).filter { db.mapDao().getMapById(it.id) == null }
+            if (missingMaps.isNotEmpty()) {
+                db.mapDao().insertMaps(missingMaps)
+            }
+
+            if (db.tournamentDao().getTournamentById("tour_tdm_50_150") == null) {
+                db.tournamentDao().insertTournament(
+                    TournamentEntity(
+                        id = "tour_tdm_50_150",
+                        name = "TDM 4v4 Starter (50 → 150)",
+                        matchType = "TDM",
+                        mapId = "map_tdm_warehouse",
+                        mapName = "Warehouse (TDM)",
+                        entryFeeCredits = 50L,
+                        maxSlots = 16,
+                        filledSlots = 6,
+                        prizePoolCredits = 150L,
+                        firstPrizeCredits = 150L,
+                        secondPrizeCredits = 0L,
+                        thirdPrizeCredits = 0L,
+                        killRewardCredits = 5L,
+                        otherRewardLabel = "TDM MVP",
+                        otherRewardCredits = 25L,
+                        killPointsPerKill = 1,
+                        placementPointsSpec = "1:20,2:10",
+                        rulesSummary = "Join Fee 50 CR → Profit/Win 150 CR (Non-Cash Test Tier until clearance) • 4v4 Warehouse TDM • First to 40 kills wins.",
+                        registrationDeadlineMs = now + 2 * hour,
+                        matchDateTimeMs = now + 3 * hour,
+                        status = "UPCOMING",
+                        isFreeEntry = false,
+                        createdAt = now
+                    )
+                )
+                db.matchAndResultDao().insertMatch(
+                    MatchEntity(
+                        id = "match_tdm_wh_01",
+                        tournamentId = "tour_tdm_50_150",
+                        matchNumber = 1,
+                        mapName = "Warehouse (TDM)",
+                        roomId = "",
+                        roomPassword = "",
+                        isRoomPublished = false,
+                        scheduledTimeMs = now + 3 * hour,
+                        status = "SCHEDULED"
+                    )
+                )
+            }
+
+            if (db.tournamentDao().getTournamentById("tour_allmaps_tdm_50_150") == null) {
+                db.tournamentDao().insertTournament(
+                    TournamentEntity(
+                        id = "tour_allmaps_tdm_50_150",
+                        name = "All Maps TDM Rush (50 → 150)",
+                        matchType = "TDM",
+                        mapId = "map_all_maps",
+                        mapName = "All Maps (Rotation)",
+                        entryFeeCredits = 50L,
+                        maxSlots = 20,
+                        filledSlots = 8,
+                        prizePoolCredits = 150L,
+                        firstPrizeCredits = 150L,
+                        secondPrizeCredits = 0L,
+                        thirdPrizeCredits = 0L,
+                        killRewardCredits = 5L,
+                        otherRewardLabel = "Top Fragger",
+                        otherRewardCredits = 25L,
+                        killPointsPerKill = 1,
+                        placementPointsSpec = "1:20,2:10",
+                        rulesSummary = "All Maps + TDM Rotation • Join 50 CR → Win 150 CR (3x Starter Tier) • Screenshot proof verified by Admin.",
+                        registrationDeadlineMs = now + 5 * hour,
+                        matchDateTimeMs = now + 6 * hour,
+                        status = "UPCOMING",
+                        isFreeEntry = false,
+                        createdAt = now
+                    )
+                )
+                db.matchAndResultDao().insertMatch(
+                    MatchEntity(
+                        id = "match_allmaps_01",
+                        tournamentId = "tour_allmaps_tdm_50_150",
+                        matchNumber = 1,
+                        mapName = "All Maps (Rotation)",
+                        roomId = "",
+                        roomPassword = "",
+                        isRoomPublished = false,
+                        scheduledTimeMs = now + 6 * hour,
+                        status = "SCHEDULED"
+                    )
+                )
+            }
+
+            if (db.teamDao().getTeamByInviteCode("NOVA-8821") == null) {
+                val novaTeamId = "team_nova_02"
+                db.teamDao().insertTeam(
+                    TeamEntity(
+                        id = novaTeamId,
+                        name = "Nova Strikers",
+                        tag = "NOVA",
+                        captainUserId = "user_player_02",
+                        mode = "TDM",
+                        inviteCode = "NOVA-8821",
+                        createdAt = now - 8 * 24 * hour
+                    )
+                )
+                db.teamDao().insertTeamMember(
+                    TeamMemberEntity(
+                        id = "tm_04",
+                        teamId = novaTeamId,
+                        userId = "user_player_02",
+                        bgmiIgn = "NOVA_IGL",
+                        bgmiPlayerId = "5390184721",
+                        role = "CAPTAIN",
+                        inviteStatus = "ACCEPTED",
+                        joinedAt = now - 8 * 24 * hour
+                    )
+                )
+                db.teamDao().insertTeamMember(
+                    TeamMemberEntity(
+                        id = "tm_05",
+                        teamId = novaTeamId,
+                        userId = "user_player_04",
+                        bgmiIgn = "VALKYRIE_Z",
+                        bgmiPlayerId = "5520918473",
+                        role = "MEMBER",
+                        inviteStatus = "ACCEPTED",
+                        joinedAt = now - 7 * 24 * hour
+                    )
+                )
+            }
         }
     }
 }

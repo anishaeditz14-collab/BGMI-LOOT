@@ -3,7 +3,8 @@ package com.example.data.model
 enum class TournamentMode(val label: String, val squadSize: Int) {
     SOLO("Solo", 1),
     DUO("Duo", 2),
-    SQUAD("Squad", 4)
+    SQUAD("Squad", 4),
+    TDM("TDM 4v4", 4)
 }
 
 enum class TournamentStatus(val label: String) {

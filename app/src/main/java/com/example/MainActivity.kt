@@ -259,8 +259,13 @@ fun BgmiProApp(viewModel: BgmiProViewModel = viewModel()) {
                         MainTab.ADMIN -> AdminScreen(
                             state = state,
                             freePlans = viewModel.freeTournamentPlans,
+                            onAdminLogin = { admin, pass -> viewModel.adminLogin(admin, pass) },
+                            onAdminLogout = { viewModel.adminLogout() },
                             onSelectAdminRole = { viewModel.selectAdminRole(it) },
                             onCreateFromPlan = { plan, name -> viewModel.adminCreateFreeTournamentFromPlan(plan, name) },
+                            onCreateCustomTournament = { name, type, map, slots, p1, p2, p3, kr, fee, kp, rules ->
+                                viewModel.adminCreateCustomTournament(name, type, map, slots, p1, p2, p3, kr, fee, kp, rules)
+                            },
                             onToggleMap = { mapId, avail -> viewModel.adminToggleMap(mapId, avail) },
                             onUpdateTournamentStatus = { id, status -> viewModel.adminUpdateTournamentStatus(id, status) },
                             onPublishRoom = { id, rId, rPass -> viewModel.adminPublishRoom(id, rId, rPass) },

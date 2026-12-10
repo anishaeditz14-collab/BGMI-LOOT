@@ -68,4 +68,23 @@ class ExampleUnitTest {
         assertFalse(limiter.allowAttempt(4000L))
         assertTrue(limiter.allowAttempt(62_000L))
     }
+
+    @Test
+    fun tdmMode_andStarter50To150Tier_validateCorrectly() {
+        val modes = com.example.data.model.TournamentMode.entries.map { it.name }
+        assertTrue(modes.contains("TDM"))
+        assertTrue(modes.contains("SQUAD"))
+        assertTrue(modes.contains("DUO"))
+        assertTrue(modes.contains("SOLO"))
+
+        val tdmFirstPrize = ScoringEngine.calculateSuggestedPrize(
+            placement = 1,
+            kills = 0,
+            firstPrize = 150L,
+            secondPrize = 0L,
+            thirdPrize = 0L,
+            killRewardCredits = 5L
+        )
+        assertEquals(150L, tdmFirstPrize)
+    }
 }

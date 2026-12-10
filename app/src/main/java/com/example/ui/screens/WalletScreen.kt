@@ -1,20 +1,25 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Payment
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,9 +29,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.ui.BgmiProUiState
 import com.example.ui.components.*
 import com.example.ui.theme.*
@@ -50,6 +56,7 @@ fun WalletScreen(
 
     var withdrawAmountInput by remember { mutableStateOf("200") }
     var withdrawUpiInput by remember { mutableStateOf("") }
+    var paymentMethodTab by remember { mutableIntStateOf(0) } // 0=FamApp QR, 1=Dynamic Amount QR, 2=UPI ID
     var historyTab by remember { mutableIntStateOf(0) } // 0=All, 1=Deposits/UPI, 2=Withdrawals
 
     val screenshotPicker = rememberLauncherForActivityResult(
@@ -121,30 +128,117 @@ fun WalletScreen(
             }
         }
 
-        // UPI QR Code & Payment Screenshot Proof Submission
+        // UPI Payment Methods (FamApp QR, Dynamic QR & UPI ID) + Screenshot Proof Submission
         item {
+            val isDefaultFamUpi = config.merchantUpiId.equals("rajuearinghelp@fam", ignoreCase = true)
             NeonSurfaceCard(modifier = Modifier.fillMaxWidth(), accentColor = NeonPurple) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.QrCode2, contentDescription = null, tint = NeonCyan)
-                    Text("SCAN QR OR PAY TO UPI ID", style = MaterialTheme.typography.titleMedium, color = IceWhite)
+                    Icon(Icons.Default.Payment, contentDescription = null, tint = NeonCyan)
+                    Text("PAYMENT METHODS • UPI & QR", style = MaterialTheme.typography.titleMedium, color = IceWhite)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (config.realMoneyEnabled) {
-                        "Pay via UPI QR/ID below and upload your screenshot. Admin will add credits after inspecting your screenshot."
+                        "Pay via FamApp QR or UPI ID below and upload your screenshot. Admin will add credits after inspecting your screenshot."
                     } else {
-                        "UPI QR & ID Preview (Compliance Sandbox): Upload payment screenshot + UTR for Admin screenshot inspection & test approval."
+                        "UPI QR & ID Preview (Compliance Sandbox): Scan/copy UPI details & upload payment screenshot + UTR for Admin inspection."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = SlateText
                 )
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = paymentMethodTab == 0,
+                        onClick = { paymentMethodTab = 0 },
+                        leadingIcon = { Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text("FamApp QR") },
+                        modifier = Modifier.testTag("payment_method_fam_qr_chip")
+                    )
+                    FilterChip(
+                        selected = paymentMethodTab == 1,
+                        onClick = { paymentMethodTab = 1 },
+                        leadingIcon = { Icon(Icons.Default.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text("Amount QR") },
+                        modifier = Modifier.testTag("payment_method_dynamic_qr_chip")
+                    )
+                    FilterChip(
+                        selected = paymentMethodTab == 2,
+                        onClick = { paymentMethodTab = 2 },
+                        label = { Text("UPI ID") },
+                        modifier = Modifier.testTag("payment_method_upi_id_chip")
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    UpiQrCodeCanvas(upiUri = upiUri, qrSize = 186.dp)
+                    when (paymentMethodTab) {
+                        0 -> {
+                            if (isDefaultFamUpi) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.5.dp, NeonCyan.copy(alpha = 0.6f)),
+                                    color = CarbonSurface
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.img_upi_qr_fam),
+                                        contentDescription = "FamApp UPI QR code for ${config.merchantUpiId}",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .size(210.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .testTag("fam_upi_qr_image")
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "FamApp Verified Merchant QR • GPay / PhonePe / Paytm",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AmberGold
+                                )
+                            } else {
+                                UpiQrCodeCanvas(upiUri = upiUri, qrSize = 186.dp)
+                            }
+                        }
+                        1 -> {
+                            UpiQrCodeCanvas(upiUri = upiUri, qrSize = 186.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Dynamic QR encoded for $amountVal Credits",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NeonCyan
+                            )
+                        }
+                        else -> {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = CarbonSurface,
+                                border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.5f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("DIRECT UPI TRANSFER", style = MaterialTheme.typography.labelSmall, color = SlateText)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "Pay directly to ${config.merchantUpiId} via FamApp, Google Pay, PhonePe, or Paytm and attach the payment screenshot below.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = IceWhite
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Spacer(Modifier.height(10.dp))
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -167,11 +261,40 @@ fun WalletScreen(
                                     copyToClipboard(context, "UPI ID", config.merchantUpiId)
                                     onCopiedToast("UPI ID ${config.merchantUpiId} copied!")
                                 },
-                                modifier = Modifier.size(36.dp).testTag("copy_upi_id_btn")
+                                modifier = Modifier.size(48.dp).testTag("copy_upi_id_btn")
                             ) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy UPI ID", tint = NeonCyan, modifier = Modifier.size(18.dp))
                             }
                         }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            if (config.realMoneyEnabled) {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(upiUri)))
+                                }.onFailure {
+                                    onCopiedToast("No UPI app found. Copy ${config.merchantUpiId} or scan QR.")
+                                }
+                            } else {
+                                onCopiedToast("Compliance Sandbox active: external UPI launch disabled until regulatory approval. Copy ${config.merchantUpiId} & submit proof for Admin review.")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open_upi_app_btn"),
+                        border = BorderStroke(1.dp, if (config.realMoneyEnabled) EmeraldLive else AmberGold.copy(alpha = 0.6f))
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            tint = if (config.realMoneyEnabled) EmeraldLive else AmberGold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (config.realMoneyEnabled) "Pay via UPI App ($amountVal)" else "Open UPI App (Compliance Gated)",
+                            color = if (config.realMoneyEnabled) EmeraldLive else AmberGold
+                        )
                     }
                 }
 

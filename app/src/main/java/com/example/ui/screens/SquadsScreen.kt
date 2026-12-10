@@ -86,7 +86,7 @@ fun SquadsScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("DUO", "SQUAD").forEach { mode ->
+                    listOf("DUO", "SQUAD", "TDM").forEach { mode ->
                         FilterChip(
                             selected = teamMode == mode,
                             onClick = { teamMode = mode },
